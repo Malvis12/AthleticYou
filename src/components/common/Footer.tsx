@@ -12,9 +12,16 @@ export const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
         {/* Brand Column */}
         <div className="space-y-4">
-          <h4 className="font-heading font-black text-base tracking-widest text-white">
-            {storeSettings.storeName.toUpperCase()}
-          </h4>
+          <div className="flex items-center gap-3">
+            <img
+              src="/assets/logo.png"
+              alt="Athletic You Logo"
+              className="h-8 w-auto object-contain"
+            />
+            <h4 className="font-heading font-black text-base tracking-widest text-white">
+              {storeSettings.storeName.toUpperCase()}
+            </h4>
+          </div>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-sm leading-relaxed">
             Architecting the future of physical wellness. Space-efficient training equipment for high performance home arenas in Nigeria.
           </p>
