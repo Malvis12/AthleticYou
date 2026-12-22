@@ -33,7 +33,7 @@ export const Navbar: React.FC = () => {
           <img
             src="/assets/logo.png"
             alt="Athletic You Logo"
-            className="h-6 md:h-7 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+            className="h-8 md:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             onError={(e) => {
               (e.target as HTMLImageElement).src = 'assets/logo.png';
             }}
