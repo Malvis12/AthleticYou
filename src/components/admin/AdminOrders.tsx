@@ -92,8 +92,95 @@ export const AdminOrders: React.FC = () => {
         </div>
       </div>
 
-      {/* Orders Table */}
-      <div className="rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
+      {/* Mobile Orders Card List */}
+      <div className="md:hidden space-y-3">
+        {orders.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-onyx-surface/80 border border-white/8 text-center text-xs text-zinc-500">
+            No orders placed yet. When customers complete checkout, orders will appear here automatically!
+          </div>
+        ) : (
+          orders.map((order) => (
+            <div
+              key={order.id}
+              className="p-4 rounded-2xl bg-onyx-surface/80 border border-white/8 space-y-3 shadow-lg"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-mono font-bold text-sm text-white">{order.orderNumber}</div>
+                  <div className="text-[11px] font-mono text-zinc-400">
+                    {new Date(order.createdAt).toLocaleDateString()} • {order.items.reduce((s, i) => s + i.quantity, 0)} items
+                  </div>
+                </div>
+                <div className="font-price font-extrabold text-base text-white">
+                  ₦{order.grandTotal.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="text-xs space-y-0.5">
+                <div className="font-bold text-white">{order.customerName}</div>
+                <div className="text-zinc-400 font-mono text-[11px]">{order.phone}</div>
+                <div className="text-zinc-400 text-[11px]">
+                  {order.city}, {order.stateName}
+                </div>
+                {order.preferredDeliveryDate && (
+                  <div className="text-[11px] font-mono text-brand-purple-light">
+                    Preferred delivery: {order.preferredDeliveryDate}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 pt-2 border-t border-white/8">
+                <select
+                  value={order.status}
+                  onChange={(e) => updateOrderStatus(order.id, e.target.value as OrderStatus)}
+                  className="flex-1 min-h-[44px] bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white focus:border-brand-purple cursor-pointer"
+                >
+                  <option value="pending" className="bg-onyx text-white">Pending</option>
+                  <option value="paid" className="bg-onyx text-white">Paid / Verified</option>
+                  <option value="dispatched" className="bg-onyx text-white">Dispatched</option>
+                  <option value="delivered" className="bg-onyx text-white">Delivered</option>
+                  <option value="cancelled" className="bg-onyx text-white">Cancelled</option>
+                </select>
+
+                <a
+                  href={`https://wa.me/${getCleanPhone(order.phone)}?text=${encodeURIComponent(
+                    `Hello ${order.customerName}, this is Athletic You regarding your order ${order.orderNumber}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] flex items-center justify-center transition-colors"
+                  title="Message Customer on WhatsApp"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                </a>
+
+                <button
+                  onClick={() => setSelectedOrder(order)}
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  title="View Order Details"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (window.confirm(`Delete order ${order.orderNumber}?`)) {
+                      deleteOrder(order.id);
+                    }
+                  }}
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-red-500/20 flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
+                  title="Delete Order Record"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Orders Table */}
+      <div className="hidden md:block rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-black/50 border-b border-white/8 text-zinc-400 font-mono uppercase tracking-wider">
@@ -214,10 +301,10 @@ export const AdminOrders: React.FC = () => {
         </div>
       </div>
 
-      {/* Order Details Modal */}
+      {/* Order Details Modal (Bottom Sheet on Mobile) */}
       <AnimatePresence>
         {selectedOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -227,12 +314,12 @@ export const AdminOrders: React.FC = () => {
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-onyx-surface border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 space-y-5 max-h-[90vh] overflow-y-auto"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              className="relative w-full max-w-lg bg-onyx-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl z-10 space-y-5 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-white/8">
+              <div className="sticky top-0 bg-onyx-surface/95 backdrop-blur-md -mx-5 sm:-mx-8 px-5 sm:px-8 pt-1 pb-4 border-b border-white/8 flex items-center justify-between z-10">
                 <div>
                   <span className="text-[10px] font-mono uppercase tracking-widest text-brand-purple-light font-bold">
                     ORDER DETAILS
@@ -243,7 +330,7 @@ export const AdminOrders: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setSelectedOrder(null)}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

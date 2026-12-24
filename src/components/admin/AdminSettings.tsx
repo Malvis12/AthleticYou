@@ -336,6 +336,16 @@ export const AdminSettings: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Sticky Mobile Save Bar */}
+        <div className="md:hidden sticky bottom-[76px] z-30 pt-2">
+          <button
+            type="submit"
+            className="w-full min-h-[48px] rounded-2xl bg-brand-purple hover:bg-brand-purple-light text-white font-bold text-xs uppercase tracking-wider shadow-2xl shadow-brand-purple/40 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+          >
+            <span>{saved ? 'Settings Saved ✓' : 'Save All Settings'}</span>
+          </button>
+        </div>
       </form>
     </div>
   );

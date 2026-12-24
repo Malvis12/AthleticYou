@@ -115,8 +115,91 @@ export const AdminShipping: React.FC = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
+      {/* Mobile Shipping Rate Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredStates.map((st) => {
+          const isEditing = editingCode === st.code;
+
+          return (
+            <div
+              key={st.code}
+              className="p-4 rounded-2xl bg-onyx-surface/80 border border-white/8 space-y-3 shadow-lg"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-white text-sm">
+                  <Truck className="w-4 h-4 text-brand-purple-light shrink-0" />
+                  <span>{st.name}</span>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-white/5 border border-white/5 font-mono text-[10px] font-bold text-zinc-400">
+                  {st.code}
+                </span>
+              </div>
+
+              {isEditing ? (
+                <div className="space-y-3 pt-1">
+                  <div>
+                    <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1 font-bold">
+                      Delivery Fee (₦)
+                    </label>
+                    <input
+                      type="number"
+                      value={editFee}
+                      onChange={(e) => setEditFee(Number(e.target.value))}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-black border border-brand-purple text-white text-sm font-price font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1 font-bold">
+                      Estimated Delivery Window
+                    </label>
+                    <input
+                      type="text"
+                      value={editDays}
+                      onChange={(e) => setEditDays(e.target.value)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-black border border-brand-purple text-white text-sm"
+                    />
+                  </div>
+                  <button
+                    onClick={() => saveEdit(st.code)}
+                    className="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Save Rate</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/8">
+                  <div>
+                    <div className="font-price font-extrabold text-white text-base">
+                      ₦{st.fee.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-zinc-400">{st.deliveryDays}</div>
+                  </div>
+                  <button
+                    onClick={() => startEdit(st.code, st.fee, st.deliveryDays)}
+                    className="min-h-[44px] px-4 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white font-mono text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {savedCode === st.code ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400">Saved</span>
+                      </>
+                    ) : (
+                      <>
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-black/50 border-b border-white/8 text-zinc-400 font-mono uppercase tracking-wider">

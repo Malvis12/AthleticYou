@@ -159,8 +159,95 @@ export const AdminProducts: React.FC = () => {
         ))}
       </div>
 
-      {/* Products Table / Cards */}
-      <div className="rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
+      {/* Mobile Products Card List */}
+      <div className="md:hidden space-y-3">
+        {filteredProducts.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-onyx-surface/80 border border-white/8 text-center text-xs text-zinc-500">
+            No products found matching your search.
+          </div>
+        ) : (
+          filteredProducts.map((product) => (
+            <div
+              key={product.id}
+              className="p-4 rounded-2xl bg-onyx-surface/80 border border-white/8 space-y-3 shadow-lg"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-16 h-16 rounded-xl bg-black/50 p-1.5 border border-white/5 flex items-center justify-center shrink-0">
+                  <img
+                    src={product.images.primary}
+                    alt={product.name}
+                    className="max-h-full max-w-full object-contain"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/Dumbbell.jpg';
+                    }}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-bold text-white text-sm leading-tight">{product.name}</div>
+                    <div className="font-price font-extrabold text-white text-sm shrink-0">
+                      ₦{product.price.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span className="px-2 py-0.5 rounded bg-white/5 border border-white/5 text-[10px] font-mono font-bold text-zinc-400">
+                      {product.category}
+                    </span>
+                    {product.badge && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-purple/20 text-brand-purple-light border border-brand-purple/30">
+                        {product.badge}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/8">
+                <button
+                  onClick={() => toggleProductStock(product.id)}
+                  className={`min-h-[40px] px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                    product.inStock !== false
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                      : 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20'
+                  }`}
+                >
+                  {product.inStock !== false ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>In Stock</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Out of Stock</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => openEditModal(product)}
+                    className="min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                    title="Edit Product"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(product.id, product.name)}
+                    className="min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-red-500/20 flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
+                    title="Delete Product"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Products Table */}
+      <div className="hidden md:block rounded-2xl bg-onyx-surface/80 border border-white/8 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-black/50 border-b border-white/8 text-zinc-400 font-mono uppercase tracking-wider">
@@ -277,10 +364,10 @@ export const AdminProducts: React.FC = () => {
         </div>
       </div>
 
-      {/* Add / Edit Modal */}
+      {/* Add / Edit Modal (Bottom Sheet on Mobile) */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -290,18 +377,18 @@ export const AdminProducts: React.FC = () => {
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-onyx-surface border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 max-h-[90vh] overflow-y-auto"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              className="relative w-full max-w-2xl bg-onyx-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl z-10 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between pb-4 mb-6 border-b border-white/8">
-                <h3 className="font-heading font-black text-xl text-white">
+              <div className="sticky top-0 bg-onyx-surface/95 backdrop-blur-md -mx-5 sm:-mx-8 px-5 sm:px-8 pt-1 pb-4 mb-5 border-b border-white/8 flex items-center justify-between z-10">
+                <h3 className="font-heading font-black text-lg sm:text-xl text-white">
                   {editingProduct ? 'EDIT HARDWARE ITEM' : 'ADD NEW HARDWARE'}
                 </h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
