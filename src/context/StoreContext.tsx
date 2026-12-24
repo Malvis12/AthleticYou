@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
     'ZERO COMMUTE • TRAIN AT HOME',
     'ENGINEERED FOR REAL SPACES',
   ],
+  freeShippingEnabled: false,
 };
 
 interface StoreContextType {

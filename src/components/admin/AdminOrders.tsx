@@ -277,6 +277,14 @@ export const AdminOrders: React.FC = () => {
                     {selectedOrder.address}, {selectedOrder.city}, {selectedOrder.stateName}
                   </span>
                 </div>
+                {selectedOrder.preferredDeliveryDate && (
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Preferred Delivery Date:</span>
+                    <span className="text-emerald-400 font-mono font-bold">
+                      {selectedOrder.preferredDeliveryDate}
+                    </span>
+                  </div>
+                )}
                 {selectedOrder.deliveryNotes && (
                   <div className="flex justify-between pt-1 border-t border-white/5">
                     <span className="text-zinc-400">Notes:</span>

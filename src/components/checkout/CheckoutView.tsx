@@ -12,6 +12,7 @@ import {
   Copy,
   MessageCircle,
   AlertCircle,
+  Calendar,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCart } from '../../context/CartContext';
@@ -19,6 +20,27 @@ import { useNavigation } from '../../context/NavigationContext';
 import { useStore } from '../../context/StoreContext';
 import { FREE_SHIPPING_THRESHOLD } from '../../data/shipping';
 import { CartItem } from '../../types/product';
+
+const getMinDeliveryDate = (): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatDeliveryDate = (dateStr: string): string => {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  return new Date(y, m - 1, d).toLocaleDateString('en-NG', {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+};
 
 interface CompletedOrderSnapshot {
   orderNumber: string;
@@ -33,6 +55,7 @@ interface CompletedOrderSnapshot {
   city: string;
   stateName: string;
   deliveryDays: string;
+  preferredDeliveryDate: string;
   deliveryNotes: string;
   paymentMethod: 'whatsapp' | 'transfer';
   waUrl: string;
@@ -43,6 +66,8 @@ export const CheckoutView: React.FC = () => {
   const { navigateToHome } = useNavigation();
   const { storeSettings, shippingStates, addOrder } = useStore();
 
+  const minDeliveryDate = getMinDeliveryDate();
+
   // Form State
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [formData, setFormData] = useState({
@@ -52,6 +77,7 @@ export const CheckoutView: React.FC = () => {
     address: '',
     city: '',
     stateCode: 'LA',
+    preferredDeliveryDate: minDeliveryDate,
     deliveryNotes: '',
     paymentMethod: 'whatsapp' as 'whatsapp' | 'transfer',
   });
@@ -63,7 +89,8 @@ export const CheckoutView: React.FC = () => {
   const selectedState =
     shippingStates.find((s) => s.code === formData.stateCode) || shippingStates[0];
 
-  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : selectedState.fee;
+  const isFreeShipping = storeSettings.freeShippingEnabled || subtotal >= FREE_SHIPPING_THRESHOLD;
+  const shippingFee = isFreeShipping ? 0 : selectedState.fee;
   const grandTotal = subtotal + shippingFee;
 
   const handleInputChange = (
@@ -97,6 +124,14 @@ export const CheckoutView: React.FC = () => {
       setFormError('Please enter your city / area.');
       return false;
     }
+    if (!formData.preferredDeliveryDate) {
+      setFormError('Please select your preferred delivery date.');
+      return false;
+    }
+    if (formData.preferredDeliveryDate < minDeliveryDate) {
+      setFormError(`Preferred delivery date must be at least 7 days from today (${formatDeliveryDate(minDeliveryDate)} or later).`);
+      return false;
+    }
     setFormError(null);
     return true;
   };
@@ -120,6 +155,7 @@ export const CheckoutView: React.FC = () => {
     const itemsList = orderItems
       .map((item) => `• ${item.quantity}x ${item.product.name} (₦${(item.product.price * item.quantity).toLocaleString()})`)
       .join('\n');
+    const formattedDate = formatDeliveryDate(formData.preferredDeliveryDate);
 
     if (isTransfer) {
       return encodeURIComponent(
@@ -129,6 +165,7 @@ export const CheckoutView: React.FC = () => {
         `*Phone:* ${formData.phone}\n` +
         `${formData.email ? `*Email:* ${formData.email}\n` : ''}` +
         `*Delivery Address:* ${formData.address}, ${formData.city}, ${selectedState.name}\n` +
+        `*Preferred Delivery Date:* ${formattedDate}\n` +
         `${formData.deliveryNotes ? `*Notes:* ${formData.deliveryNotes}\n` : ''}\n` +
         `*Order Items:*\n${itemsList}\n\n` +
         `*Subtotal:* ₦${orderSubtotal.toLocaleString()}\n` +
@@ -145,6 +182,7 @@ export const CheckoutView: React.FC = () => {
       `*Phone:* ${formData.phone}\n` +
       `${formData.email ? `*Email:* ${formData.email}\n` : ''}` +
       `*Delivery Address:* ${formData.address}, ${formData.city}, ${selectedState.name}\n` +
+      `*Preferred Delivery Date:* ${formattedDate}\n` +
       `${formData.deliveryNotes ? `*Notes:* ${formData.deliveryNotes}\n` : ''}\n` +
       `*Order Items:*\n${itemsList}\n\n` +
       `*Subtotal:* ₦${orderSubtotal.toLocaleString()}\n` +
@@ -184,6 +222,7 @@ export const CheckoutView: React.FC = () => {
       stateCode: formData.stateCode,
       stateName: selectedState.name,
       deliveryNotes: formData.deliveryNotes,
+      preferredDeliveryDate: formData.preferredDeliveryDate,
       paymentMethod: formData.paymentMethod,
       items: orderItemsSnapshot.map((i) => ({
         productId: i.product.id,
@@ -210,6 +249,7 @@ export const CheckoutView: React.FC = () => {
       city: formData.city,
       stateName: selectedState.name,
       deliveryDays: selectedState.deliveryDays,
+      preferredDeliveryDate: formData.preferredDeliveryDate,
       deliveryNotes: formData.deliveryNotes,
       paymentMethod: formData.paymentMethod,
       waUrl,
@@ -277,9 +317,9 @@ export const CheckoutView: React.FC = () => {
               </span>
             </div>
             <div className="flex justify-between text-xs text-zinc-400">
-              <span>Estimated Delivery:</span>
+              <span>Preferred Delivery Date:</span>
               <span className="text-emerald-400 font-medium">
-                {completedOrder.deliveryDays}
+                {formatDeliveryDate(completedOrder.preferredDeliveryDate)}
               </span>
             </div>
 
@@ -514,11 +554,30 @@ export const CheckoutView: React.FC = () => {
                     >
                       {shippingStates.map((st) => (
                         <option key={st.code} value={st.code} className="bg-onyx text-white">
-                          {st.name} (₦{st.fee.toLocaleString()} delivery)
+                          {st.name} ({storeSettings.freeShippingEnabled ? 'FREE delivery' : `₦${st.fee.toLocaleString()} delivery`})
                         </option>
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono uppercase text-zinc-400 block mb-1.5 font-bold flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-brand-purple-light" />
+                    <span>Preferred Delivery Date *</span>
+                  </label>
+                  <input
+                    type="date"
+                    name="preferredDeliveryDate"
+                    required
+                    min={minDeliveryDate}
+                    value={formData.preferredDeliveryDate}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:border-brand-purple transition-colors [color-scheme:dark] cursor-pointer"
+                  />
+                  <p className="text-[11px] text-zinc-400 mt-1.5">
+                    Choose when you want to receive your order (earliest available: <span className="text-emerald-400 font-medium">{formatDeliveryDate(minDeliveryDate)}</span>, 7 days from today).
+                  </p>
                 </div>
 
                 <div>

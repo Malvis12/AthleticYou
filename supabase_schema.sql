@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS orders (
   state_code TEXT NOT NULL,
   state_name TEXT NOT NULL,
   delivery_notes TEXT,
+  preferred_delivery_date TEXT,
   payment_method TEXT NOT NULL,
   items JSONB NOT NULL,
   subtotal NUMERIC NOT NULL,
@@ -55,8 +56,13 @@ CREATE TABLE IF NOT EXISTS store_settings (
   hero_subtitle TEXT NOT NULL DEFAULT 'Build a serious training environment anywhere. Premium fitness equipment designed for people who want effective training without building their lives around the gym.',
   hero_image_url TEXT DEFAULT '/Dumbbell.jpg',
   marquee_texts JSONB DEFAULT '["WORKOUT SIMPLIFIED", "FAST NATIONWIDE NIGERIAN DELIVERY", "SOLID CAST-IRON HARDWARE", "PREMIUM TRAINING SYSTEMS", "ZERO COMMUTE • TRAIN AT HOME", "ENGINEERED FOR REAL SPACES"]'::jsonb,
+  free_shipping_enabled BOOLEAN NOT NULL DEFAULT false,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Safe migrations for existing databases
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS preferred_delivery_date TEXT;
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS free_shipping_enabled BOOLEAN NOT NULL DEFAULT false;
 
 -- 4. SHIPPING RATES TABLE
 CREATE TABLE IF NOT EXISTS shipping_rates (

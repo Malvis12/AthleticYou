@@ -169,6 +169,7 @@ export const SupabaseAPI = {
         stateCode: row.state_code,
         stateName: row.state_name,
         deliveryNotes: row.delivery_notes || '',
+        preferredDeliveryDate: row.preferred_delivery_date || '',
         paymentMethod: row.payment_method,
         items: row.items || [],
         subtotal: Number(row.subtotal),
@@ -197,6 +198,7 @@ export const SupabaseAPI = {
           state_code: order.stateCode,
           state_name: order.stateName,
           delivery_notes: order.deliveryNotes,
+          preferred_delivery_date: order.preferredDeliveryDate || null,
           payment_method: order.paymentMethod,
           items: order.items,
           subtotal: order.subtotal,
@@ -275,6 +277,7 @@ export const SupabaseAPI = {
         heroSubtitle: row.hero_subtitle,
         heroImageUrl: row.hero_image_url || '/Dumbbell.jpg',
         marqueeTexts: Array.isArray(row.marquee_texts) ? row.marquee_texts : JSON.parse(row.marquee_texts || '[]'),
+        freeShippingEnabled: Boolean(row.free_shipping_enabled),
       };
     } catch (err: any) {
       console.error('[Supabase] Error fetching settings:', err);
@@ -300,6 +303,7 @@ export const SupabaseAPI = {
           hero_subtitle: settings.heroSubtitle,
           hero_image_url: settings.heroImageUrl,
           marquee_texts: settings.marqueeTexts,
+          free_shipping_enabled: settings.freeShippingEnabled,
         }),
       });
       if (!res.ok) {

@@ -3,12 +3,19 @@ import { Truck, Search, Check, Edit2 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
 export const AdminShipping: React.FC = () => {
-  const { shippingStates, updateShippingState } = useStore();
+  const { shippingStates, updateShippingState, storeSettings, updateStoreSettings } = useStore();
   const [search, setSearch] = useState('');
   const [editingCode, setEditingCode] = useState<string | null>(null);
   const [editFee, setEditFee] = useState<number>(0);
   const [editDays, setEditDays] = useState<string>('');
   const [savedCode, setSavedCode] = useState<string | null>(null);
+  const [togglingFreeShipping, setTogglingFreeShipping] = useState(false);
+
+  const handleToggleFreeShipping = async () => {
+    setTogglingFreeShipping(true);
+    await updateStoreSettings({ freeShippingEnabled: !storeSettings.freeShippingEnabled });
+    setTogglingFreeShipping(false);
+  };
 
   const startEdit = (code: string, currentFee: number, currentDays: string) => {
     setEditingCode(code);
@@ -31,6 +38,64 @@ export const AdminShipping: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Global Free Shipping Toggle */}
+      <div
+        className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+          storeSettings.freeShippingEnabled
+            ? 'bg-emerald-500/10 border-emerald-500/30 shadow-lg shadow-emerald-500/5'
+            : 'bg-onyx-surface/80 border-white/8'
+        }`}
+      >
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              storeSettings.freeShippingEnabled
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                : 'bg-white/5 text-zinc-400 border border-white/10'
+            }`}
+          >
+            <Truck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-heading font-black text-sm sm:text-base text-white uppercase tracking-wide">
+                Storewide Free Shipping
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
+                  storeSettings.freeShippingEnabled
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-zinc-800 text-zinc-400 border border-white/10'
+                }`}
+              >
+                {storeSettings.freeShippingEnabled ? 'ON' : 'OFF'}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              {storeSettings.freeShippingEnabled
+                ? 'All customer orders currently receive ₦0 Free Shipping nationwide. State rates below are preserved and will resume when turned off.'
+                : 'Turn on to offer ₦0 Free Shipping on all orders nationwide, overriding individual state delivery fees.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleFreeShipping}
+          disabled={togglingFreeShipping}
+          aria-pressed={storeSettings.freeShippingEnabled}
+          className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none ${
+            storeSettings.freeShippingEnabled ? 'bg-emerald-500' : 'bg-zinc-700'
+          } ${togglingFreeShipping ? 'opacity-60' : ''}`}
+        >
+          <span
+            className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
+              storeSettings.freeShippingEnabled ? 'translate-x-7' : 'translate-x-1'
+            }`}
+          />
+        </button>
+      </div>
+
       {/* Header & Search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div>

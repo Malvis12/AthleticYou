@@ -23,6 +23,7 @@ export interface CustomerOrder {
   stateCode: string;
   stateName: string;
   deliveryNotes: string;
+  preferredDeliveryDate?: string;
   paymentMethod: 'whatsapp' | 'transfer';
   items: OrderItem[];
   subtotal: number;
@@ -43,6 +44,7 @@ export interface StoreSettings {
   heroSubtitle: string;
   heroImageUrl: string;
   marqueeTexts: string[];
+  freeShippingEnabled: boolean;
 }
 
 export interface NigerianStateSetting {
