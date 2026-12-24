@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "peaceful-axiom-xtpdm",
+    "production": "peaceful-axiom-xtpdm"
+  }
+}

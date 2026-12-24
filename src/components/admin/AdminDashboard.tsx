@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import {
   Package,
   ShoppingBag,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useNavigation } from '../../context/NavigationContext';
+import { auth, db } from '../../lib/firebase';
 import { AdminLogin } from './AdminLogin';
 import { AdminProducts } from './AdminProducts';
 import { AdminOrders } from './AdminOrders';
@@ -24,23 +27,66 @@ import { AdminShipping } from './AdminShipping';
 
 type AdminTab = 'products' | 'orders' | 'settings' | 'shipping';
 
+const PRIMARY_OWNER_EMAIL = 'obadonimalvis89@gmail.com';
+
 export const AdminDashboard: React.FC = () => {
   const { products, orders, dbError, clearDbError, refreshFromSupabase, isLoading } = useStore();
   const { navigateToHome } = useNavigation();
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return sessionStorage.getItem('ay_admin_authenticated') === 'true';
-  });
-
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('ay_admin_authenticated');
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user || !user.email || !user.emailVerified) {
+        setIsAuthenticated(false);
+        setAuthChecking(false);
+        return;
+      }
+      const email = user.email.toLowerCase();
+      if (email === PRIMARY_OWNER_EMAIL) {
+        setIsAuthenticated(true);
+        setAuthChecking(false);
+        refreshFromSupabase();
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(db, 'admins', email));
+        const ok = snap.exists();
+        setIsAuthenticated(ok);
+        if (ok) refreshFromSupabase();
+      } catch {
+        setIsAuthenticated(false);
+      } finally {
+        setAuthChecking(false);
+      }
+    });
+    return () => unsub();
+  }, [refreshFromSupabase]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
     setIsAuthenticated(false);
   };
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-onyx flex items-center justify-center text-zinc-400 font-mono text-xs">
+        Verifying admin session...
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
-    return <AdminLogin onLogin={() => setIsAuthenticated(true)} />;
+    return (
+      <AdminLogin
+        onLogin={() => {
+          setIsAuthenticated(true);
+          refreshFromSupabase();
+        }}
+      />
+    );
   }
 
   const outOfStockCount = products.filter((p) => p.inStock === false).length;

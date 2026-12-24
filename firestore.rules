@@ -1,0 +1,319 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — AthleticYou E-Commerce Store
+// ===============================================================
+//
+// Collection: products
+// Document ID: {productId} (matches `id` field)
+// Fields:
+//   - id: string (required, 1..100 chars, immutable on update)
+//   - name: string (required, 1..200 chars)
+//   - slug: string (required, 1..200 chars)
+//   - category: string (required, 1..100 chars)
+//   - subcategory: string | null (optional, 0..100 chars)
+//   - price: number (required, >= 0, <= 1,000,000,000)
+//   - image_url: string | null (optional, 0..2000 chars)
+//   - badge: string | null (optional, 0..100 chars)
+//   - short_description: string | null (optional, 0..1000 chars)
+//   - description: string | null (optional, 0..10000 chars)
+//   - in_stock: bool (required)
+//   - created_at: string | timestamp (optional, immutable on update)
+//
+// Collection: orders
+// Document ID: {orderId} (matches `id` field)
+// Contains customer PII — read/update/delete restricted to admin only.
+// Public guest checkout may only `create` with status == 'pending'.
+// Fields:
+//   - id: string (required, 1..100 chars, immutable)
+//   - order_number: string (required, 1..100 chars, immutable)
+//   - customer_name: string (required, 1..200 chars)
+//   - phone: string (required, 1..40 chars)
+//   - email: string | null (optional, 0..254 chars; valid email if non-empty)
+//   - address: string (required, 1..500 chars)
+//   - city: string (required, 1..100 chars)
+//   - state_code: string (required, 1..20 chars)
+//   - state_name: string (required, 1..100 chars)
+//   - delivery_notes: string | null (optional, 0..1000 chars)
+//   - preferred_delivery_date: string | null (optional, 0..50 chars)
+//   - payment_method: string (required, 'whatsapp' | 'transfer')
+//   - items: list (required, 1..100 items)
+//   - subtotal: number (required, >= 0, <= 1,000,000,000)
+//   - shipping_fee: number (required, >= 0, <= 1,000,000,000)
+//   - grand_total: number (required, >= 0, <= 1,000,000,000)
+//   - status: string (required, 'pending' | 'paid' | 'dispatched' | 'delivered' | 'cancelled')
+//   - created_at: string | timestamp (optional, immutable)
+//
+// Collection: store_settings
+// Document ID: {settingId} (typically 'default')
+// Fields:
+//   - id: string (optional, 1..100 chars)
+//   - store_name: string (required, 1..200 chars)
+//   - tagline: string (required, 1..200 chars)
+//   - whatsapp_number: string (required, 1..40 chars)
+//   - support_email: string (required, valid email, <= 254 chars)
+//   - bank_name: string (required, 1..200 chars)
+//   - account_name: string (required, 1..200 chars)
+//   - account_number: string (required, 1..50 chars)
+//   - hero_headline: string (required, 1..200 chars)
+//   - hero_subheadline: string (required, 1..300 chars)
+//   - hero_subtitle: string (required, 1..2000 chars)
+//   - hero_image_url: string | null (optional, 0..2000 chars)
+//   - marquee_texts: list (optional, <= 50 items)
+//   - free_shipping_enabled: bool (required)
+//   - updated_at: string | timestamp (optional)
+//
+// Collection: shipping_rates
+// Document ID: {code} (matches `code` field)
+// Fields:
+//   - code: string (required, 1..20 chars, immutable)
+//   - name: string (required, 1..150 chars)
+//   - fee: number (required, >= 0, <= 10,000,000)
+//   - delivery_days: string (required, 1..100 chars)
+//
+// Collection: admins
+// Document ID: {adminEmail} (matches `email` field)
+// Fields:
+//   - email: string (required, valid email, <= 254 chars, matches doc ID)
+//   - role: string (required, 'admin')
+//   - added_at: string | timestamp (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isAuthenticated() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'obadonimalvis89@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'obadonimalvis89@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
+        );
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isNonNegativeNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isOptionalTimestampOrIsoString(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is timestamp ||
+        (data[field] is string && data[field].size() <= 64);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'slug', 'category', 'subcategory', 'price',
+          'image_url', 'badge', 'short_description', 'description',
+          'in_stock', 'created_at'
+        ]) &&
+        hasRequiredFields(data, ['id', 'name', 'slug', 'category', 'price', 'in_stock']) &&
+        isNonEmptyString(data.id, 100) &&
+        isNonEmptyString(data.name, 200) &&
+        isNonEmptyString(data.slug, 200) &&
+        isNonEmptyString(data.category, 100) &&
+        isOptionalNullableString(data, 'subcategory', 100) &&
+        isNonNegativeNumber(data.price, 1000000000) &&
+        isOptionalNullableString(data, 'image_url', 2000) &&
+        isOptionalNullableString(data, 'badge', 100) &&
+        isOptionalNullableString(data, 'short_description', 1000) &&
+        isOptionalNullableString(data, 'description', 10000) &&
+        data.in_stock is bool &&
+        isOptionalTimestampOrIsoString(data, 'created_at');
+    }
+
+    function isValidOrder(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'order_number', 'customer_name', 'phone', 'email',
+          'address', 'city', 'state_code', 'state_name', 'delivery_notes',
+          'preferred_delivery_date', 'payment_method', 'items',
+          'subtotal', 'shipping_fee', 'grand_total', 'status', 'created_at'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'order_number', 'customer_name', 'phone', 'address',
+          'city', 'state_code', 'state_name', 'payment_method', 'items',
+          'subtotal', 'shipping_fee', 'grand_total', 'status'
+        ]) &&
+        isNonEmptyString(data.id, 100) &&
+        isNonEmptyString(data.order_number, 100) &&
+        isNonEmptyString(data.customer_name, 200) &&
+        isNonEmptyString(data.phone, 40) &&
+        (!('email' in data) || data.email == null || data.email == '' || isValidEmail(data.email)) &&
+        isNonEmptyString(data.address, 500) &&
+        isNonEmptyString(data.city, 100) &&
+        isNonEmptyString(data.state_code, 20) &&
+        isNonEmptyString(data.state_name, 100) &&
+        isOptionalNullableString(data, 'delivery_notes', 1000) &&
+        isOptionalNullableString(data, 'preferred_delivery_date', 50) &&
+        data.payment_method in ['whatsapp', 'transfer'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        isNonNegativeNumber(data.subtotal, 1000000000) &&
+        isNonNegativeNumber(data.shipping_fee, 1000000000) &&
+        isNonNegativeNumber(data.grand_total, 1000000000) &&
+        data.status in ['pending', 'paid', 'dispatched', 'delivered', 'cancelled'] &&
+        isOptionalTimestampOrIsoString(data, 'created_at');
+    }
+
+    function isValidStoreSettings(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'store_name', 'tagline', 'whatsapp_number', 'support_email',
+          'bank_name', 'account_name', 'account_number', 'hero_headline',
+          'hero_subheadline', 'hero_subtitle', 'hero_image_url',
+          'marquee_texts', 'free_shipping_enabled', 'updated_at'
+        ]) &&
+        hasRequiredFields(data, [
+          'store_name', 'tagline', 'whatsapp_number', 'support_email',
+          'bank_name', 'account_name', 'account_number', 'hero_headline',
+          'hero_subheadline', 'hero_subtitle', 'free_shipping_enabled'
+        ]) &&
+        isOptionalNullableString(data, 'id', 100) &&
+        isNonEmptyString(data.store_name, 200) &&
+        isNonEmptyString(data.tagline, 200) &&
+        isNonEmptyString(data.whatsapp_number, 40) &&
+        isValidEmail(data.support_email) &&
+        isNonEmptyString(data.bank_name, 200) &&
+        isNonEmptyString(data.account_name, 200) &&
+        isNonEmptyString(data.account_number, 50) &&
+        isNonEmptyString(data.hero_headline, 200) &&
+        isNonEmptyString(data.hero_subheadline, 300) &&
+        isNonEmptyString(data.hero_subtitle, 2000) &&
+        isOptionalNullableString(data, 'hero_image_url', 2000) &&
+        (!('marquee_texts' in data) || (data.marquee_texts is list && data.marquee_texts.size() <= 50)) &&
+        data.free_shipping_enabled is bool &&
+        isOptionalTimestampOrIsoString(data, 'updated_at');
+    }
+
+    function isValidShippingRate(data) {
+      return hasOnlyAllowedFields(data, ['code', 'name', 'fee', 'delivery_days']) &&
+        hasRequiredFields(data, ['code', 'name', 'fee', 'delivery_days']) &&
+        isNonEmptyString(data.code, 20) &&
+        isNonEmptyString(data.name, 150) &&
+        isNonNegativeNumber(data.fee, 10000000) &&
+        isNonEmptyString(data.delivery_days, 100);
+    }
+
+    function isValidAdmin(data, adminEmail) {
+      return hasOnlyAllowedFields(data, ['email', 'role', 'added_at']) &&
+        hasRequiredFields(data, ['email', 'role']) &&
+        isValidEmail(data.email) &&
+        data.email == adminEmail &&
+        data.role == 'admin' &&
+        isOptionalTimestampOrIsoString(data, 'added_at');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Admin roster; signed-in verified users may check their own doc, admins manage roster (owner cannot be deleted)
+    match /admins/{adminEmail} {
+      allow get: if isAdmin() ||
+        (isAuthenticated() &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == adminEmail);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidAdmin(request.resource.data, adminEmail);
+      allow delete: if isAdmin() &&
+        adminEmail != 'obadonimalvis89@gmail.com';
+    }
+
+    // Public catalog read; admin-only writes with strict schema validation
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        request.resource.data.id == productId;
+      allow update: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // Guest checkout creation (status locked to 'pending'); admin-only read/update/delete to protect customer PII
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if isValidOrder(request.resource.data) &&
+        request.resource.data.id == orderId &&
+        request.resource.data.status == 'pending';
+      allow update: if isAdmin() &&
+        isValidOrder(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id', 'order_number', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // Public storefront configuration read; admin-only writes
+    match /store_settings/{settingId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidStoreSettings(request.resource.data);
+      allow update: if isAdmin() && isValidStoreSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Public shipping rates read; admin-only writes
+    match /shipping_rates/{code} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidShippingRate(request.resource.data) &&
+        request.resource.data.code == code;
+      allow update: if isAdmin() &&
+        isValidShippingRate(request.resource.data) &&
+        areImmutableFieldsUnchanged(['code']);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
