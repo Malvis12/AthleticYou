@@ -595,17 +595,6 @@ export const CheckoutView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Delivery rate preview */}
-              <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5 text-zinc-300">
-                  <Truck className="w-4 h-4 text-emerald-400" />
-                  <span>{selectedState.name} Delivery ({selectedState.deliveryDays})</span>
-                </div>
-                <span className="font-price font-bold text-white">
-                  {shippingFee === 0 ? <span className="text-emerald-400 uppercase">FREE</span> : `₦${shippingFee.toLocaleString()}`}
-                </span>
-              </div>
-
               <button
                 type="submit"
                 className="w-full py-4 rounded-xl bg-brand-purple hover:bg-brand-purple-light text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-xl shadow-brand-purple/20 cursor-pointer"
