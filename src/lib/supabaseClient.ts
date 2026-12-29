@@ -54,6 +54,7 @@ export const SupabaseAPI = {
           features: [],
           specifications: {},
           includedItems: [],
+          variants: Array.isArray(row.variants) ? row.variants : undefined,
           inStock: row.in_stock !== false,
         };
       });
@@ -76,6 +77,7 @@ export const SupabaseAPI = {
         badge: product.badge || null,
         short_description: product.shortDescription,
         description: product.description,
+        variants: product.variants && product.variants.length > 0 ? product.variants : [],
         in_stock: product.inStock !== false,
         created_at: new Date().toISOString(),
       });
@@ -101,6 +103,7 @@ export const SupabaseAPI = {
     if (updates.badge !== undefined) payload.badge = updates.badge;
     if (updates.shortDescription !== undefined) payload.short_description = updates.shortDescription;
     if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.variants !== undefined) payload.variants = updates.variants;
     if (updates.inStock !== undefined) payload.in_stock = updates.inStock;
 
     try {

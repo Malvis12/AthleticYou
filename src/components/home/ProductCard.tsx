@@ -13,12 +13,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
 
+  const variants = product.variants && product.variants.length > 0 ? product.variants : [];
+  const isWeightProduct =
+    product.subcategory?.toLowerCase().includes('weight') ||
+    variants.some((v) => /kg/i.test(v));
+
+  const [selectedVariant, setSelectedVariant] = useState<string>(variants[0] || '');
+  const [customKg, setCustomKg] = useState<string>('');
+
   const isOutOfStock = product.inStock === false;
+
+  const resolveVariant = () => {
+    const trimmedKg = customKg.trim();
+    if (trimmedKg) {
+      return /kg$/i.test(trimmedKg) ? trimmedKg : `${trimmedKg}kg`;
+    }
+    return selectedVariant || undefined;
+  };
 
   const handleAdd = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (isOutOfStock) return;
-    addToCart(product);
+    addToCart(product, resolveVariant());
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -31,8 +47,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.4 }}
       whileHover={isOutOfStock ? {} : { y: -5 }}
-      onClick={() => handleAdd()}
-      className={`h-full ${isOutOfStock ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`h-full ${isOutOfStock ? 'cursor-not-allowed' : ''}`}
     >
       <SpotlightCard
         spotlightColor="rgba(123, 44, 191, 0.18)"
@@ -80,6 +95,55 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <p className="text-xs text-zinc-400 line-clamp-2 mt-1 leading-relaxed">
             {product.shortDescription}
           </p>
+
+          {/* Weight / kg Selector & Custom Input */}
+          {!isOutOfStock && (variants.length > 0 || isWeightProduct) && (
+            <div
+              className="mt-3 pt-3 border-t border-white/5 space-y-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {variants.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {variants.map((variant) => {
+                    const active = !customKg.trim() && selectedVariant === variant;
+                    return (
+                      <button
+                        key={variant}
+                        type="button"
+                        onClick={() => {
+                          setSelectedVariant(variant);
+                          setCustomKg('');
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-brand-purple/25 border-brand-purple text-white'
+                            : 'bg-black/40 border-white/10 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {variant}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {isWeightProduct && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.5"
+                    value={customKg}
+                    onChange={(e) => setCustomKg(e.target.value)}
+                    placeholder="Or enter weight (kg)..."
+                    aria-label={`Weight in kg for ${product.name}`}
+                    className="w-full px-3 py-1.5 rounded-lg bg-black/50 border border-white/10 text-white placeholder-zinc-500 text-xs font-mono focus:border-brand-purple focus:outline-none"
+                  />
+                  <span className="text-[11px] font-mono font-bold text-zinc-400 shrink-0">kg</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Pricing & Add to Bag */}

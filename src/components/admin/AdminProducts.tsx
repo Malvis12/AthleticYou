@@ -31,6 +31,7 @@ export const AdminProducts: React.FC = () => {
     subcategory: 'Weights',
     price: '',
     badge: '',
+    variantsText: '',
     imageUrl: '',
     shortDescription: '',
     description: '',
@@ -45,6 +46,7 @@ export const AdminProducts: React.FC = () => {
       subcategory: 'Weights',
       price: '',
       badge: '',
+      variantsText: '',
       imageUrl: '/Dumbbell.jpg',
       shortDescription: '',
       description: '',
@@ -61,6 +63,7 @@ export const AdminProducts: React.FC = () => {
       subcategory: product.subcategory || '',
       price: product.price.toString(),
       badge: product.badge || '',
+      variantsText: (product.variants || []).join(', '),
       imageUrl: product.images.primary || '',
       shortDescription: product.shortDescription || '',
       description: product.description || '',
@@ -73,6 +76,11 @@ export const AdminProducts: React.FC = () => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.price) return;
 
+    const parsedVariants = formData.variantsText
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+
     if (editingProduct) {
       updateProduct(editingProduct.id, {
         name: formData.name,
@@ -80,6 +88,7 @@ export const AdminProducts: React.FC = () => {
         subcategory: formData.subcategory,
         price: Number(formData.price),
         badge: formData.badge || undefined,
+        variants: parsedVariants,
         imageUrl: formData.imageUrl,
         shortDescription: formData.shortDescription,
         description: formData.description,
@@ -92,6 +101,7 @@ export const AdminProducts: React.FC = () => {
         subcategory: formData.subcategory,
         price: Number(formData.price),
         badge: formData.badge || undefined,
+        variants: parsedVariants,
         imageUrl: formData.imageUrl,
         shortDescription: formData.shortDescription,
         description: formData.description,
@@ -493,6 +503,20 @@ export const AdminProducts: React.FC = () => {
                       <option value="false" className="bg-onyx text-white">Out of Stock</option>
                     </select>
                   </div>
+                </div>
+
+                {/* Weight / kg Options */}
+                <div>
+                  <label className="text-xs font-mono uppercase text-zinc-400 block mb-1.5 font-bold">
+                    Weight / kg Options (Optional, comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.variantsText}
+                    onChange={(e) => setFormData((p) => ({ ...p, variantsText: e.target.value }))}
+                    placeholder="e.g. 10kg, 20kg, 30kg"
+                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white placeholder-zinc-600 text-sm focus:border-brand-purple transition-colors font-mono"
+                  />
                 </div>
 
                 {/* Image URL */}

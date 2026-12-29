@@ -18,6 +18,7 @@ rules_version = '2';
 //   - short_description: string | null (optional, 0..1000 chars)
 //   - description: string | null (optional, 0..10000 chars)
 //   - in_stock: bool (required)
+//   - variants: list of strings | null (optional, <= 50 items)
 //   - created_at: string | timestamp (optional, immutable on update)
 //
 // Collection: orders
@@ -153,7 +154,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, [
           'id', 'name', 'slug', 'category', 'subcategory', 'price',
           'image_url', 'badge', 'short_description', 'description',
-          'in_stock', 'created_at'
+          'in_stock', 'variants', 'created_at'
         ]) &&
         hasRequiredFields(data, ['id', 'name', 'slug', 'category', 'price', 'in_stock']) &&
         isNonEmptyString(data.id, 100) &&
@@ -167,6 +168,7 @@ service cloud.firestore {
         isOptionalNullableString(data, 'short_description', 1000) &&
         isOptionalNullableString(data, 'description', 10000) &&
         data.in_stock is bool &&
+        (!('variants' in data) || data.variants == null || (data.variants is list && data.variants.size() <= 50 && (data.variants.size() == 0 || data.variants[0] is string))) &&
         isOptionalTimestampOrIsoString(data, 'created_at');
     }
 
