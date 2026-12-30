@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBag, Check, Ban } from 'lucide-react';
-import { Product } from '../../types/product';
+import { Product, getProductUnitPrice } from '../../types/product';
 import { useCart } from '../../context/CartContext';
 import { SpotlightCard } from '../ui/SpotlightCard';
 
@@ -13,12 +13,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
 
-  const variants = product.variants && product.variants.length > 0 ? product.variants : [];
-  const isWeightProduct =
-    product.subcategory?.toLowerCase().includes('weight') ||
-    variants.some((v) => /kg/i.test(v));
+  const weightOptions =
+    product.weightOptions && product.weightOptions.length > 0 ? product.weightOptions : [];
+  const optionLabels =
+    weightOptions.length > 0
+      ? weightOptions.map((w) => w.label)
+      : product.variants && product.variants.length > 0
+        ? product.variants
+        : [];
 
-  const [selectedVariant, setSelectedVariant] = useState<string>(variants[0] || '');
+  const isWeightProduct =
+    weightOptions.length > 0 ||
+    product.subcategory?.toLowerCase().includes('weight') ||
+    optionLabels.some((v) => /kg/i.test(v));
+
+  const [selectedVariant, setSelectedVariant] = useState<string>(optionLabels[0] || '');
   const [customKg, setCustomKg] = useState<string>('');
 
   const isOutOfStock = product.inStock === false;
@@ -31,10 +40,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     return selectedVariant || undefined;
   };
 
+  const activeVariant = resolveVariant();
+  const displayPrice = getProductUnitPrice(product, activeVariant);
+
   const handleAdd = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (isOutOfStock) return;
-    addToCart(product, resolveVariant());
+    addToCart(product, activeVariant);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -96,22 +108,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             {product.shortDescription}
           </p>
 
-          {/* Weight / kg Selector & Custom Input */}
-          {!isOutOfStock && (variants.length > 0 || isWeightProduct) && (
+          {/* Weight / kg Selector (live-updates price) */}
+          {!isOutOfStock && (optionLabels.length > 0 || isWeightProduct) && (
             <div
               className="mt-3 pt-3 border-t border-white/5 space-y-2"
               onClick={(e) => e.stopPropagation()}
             >
-              {variants.length > 0 && (
+              {optionLabels.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {variants.map((variant) => {
-                    const active = !customKg.trim() && selectedVariant === variant;
+                  {optionLabels.map((label) => {
+                    const active = !customKg.trim() && selectedVariant === label;
                     return (
                       <button
-                        key={variant}
+                        key={label}
                         type="button"
                         onClick={() => {
-                          setSelectedVariant(variant);
+                          setSelectedVariant(label);
                           setCustomKg('');
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
@@ -120,14 +132,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                             : 'bg-black/40 border-white/10 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        {variant}
+                        {label}
                       </button>
                     );
                   })}
                 </div>
               )}
 
-              {isWeightProduct && (
+              {isWeightProduct && weightOptions.length === 0 && (
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -150,7 +162,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between gap-2">
           <div>
             <div className="text-lg sm:text-xl font-price font-extrabold text-white tracking-tight">
-              ₦{product.price.toLocaleString()}
+              ₦{displayPrice.toLocaleString()}
             </div>
           </div>
 

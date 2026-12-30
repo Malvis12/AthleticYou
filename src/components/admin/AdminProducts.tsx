@@ -31,12 +31,12 @@ export const AdminProducts: React.FC = () => {
     subcategory: 'Weights',
     price: '',
     badge: '',
-    variantsText: '',
     imageUrl: '',
     shortDescription: '',
     description: '',
     inStock: true,
   });
+  const [weightRows, setWeightRows] = useState<{ label: string; price: string }[]>([]);
 
   const openAddModal = () => {
     setEditingProduct(null);
@@ -46,12 +46,12 @@ export const AdminProducts: React.FC = () => {
       subcategory: 'Weights',
       price: '',
       badge: '',
-      variantsText: '',
       imageUrl: '/Dumbbell.jpg',
       shortDescription: '',
       description: '',
       inStock: true,
     });
+    setWeightRows([]);
     setIsModalOpen(true);
   };
 
@@ -63,23 +63,51 @@ export const AdminProducts: React.FC = () => {
       subcategory: product.subcategory || '',
       price: product.price.toString(),
       badge: product.badge || '',
-      variantsText: (product.variants || []).join(', '),
       imageUrl: product.images.primary || '',
       shortDescription: product.shortDescription || '',
       description: product.description || '',
       inStock: product.inStock !== false,
     });
+    if (product.weightOptions && product.weightOptions.length > 0) {
+      setWeightRows(
+        product.weightOptions.map((w) => ({ label: w.label, price: String(w.price) }))
+      );
+    } else if (product.variants && product.variants.length > 0) {
+      setWeightRows(
+        product.variants.map((v) => ({ label: v, price: String(product.price) }))
+      );
+    } else {
+      setWeightRows([]);
+    }
     setIsModalOpen(true);
+  };
+
+  const addWeightRow = () => {
+    setWeightRows((prev) => [...prev, { label: '', price: formData.price || '' }]);
+  };
+
+  const updateWeightRow = (index: number, field: 'label' | 'price', value: string) => {
+    setWeightRows((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const removeWeightRow = (index: number) => {
+    setWeightRows((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.price) return;
 
-    const parsedVariants = formData.variantsText
-      .split(',')
-      .map((v) => v.trim())
-      .filter(Boolean);
+    const cleanedWeightOptions = weightRows
+      .map((r) => ({
+        label: r.label.trim(),
+        price: Number(r.price) || Number(formData.price) || 0,
+      }))
+      .filter((r) => r.label.length > 0);
+
+    const parsedVariants = cleanedWeightOptions.map((w) => w.label);
 
     if (editingProduct) {
       updateProduct(editingProduct.id, {
@@ -89,6 +117,7 @@ export const AdminProducts: React.FC = () => {
         price: Number(formData.price),
         badge: formData.badge || undefined,
         variants: parsedVariants,
+        weightOptions: cleanedWeightOptions,
         imageUrl: formData.imageUrl,
         shortDescription: formData.shortDescription,
         description: formData.description,
@@ -102,6 +131,7 @@ export const AdminProducts: React.FC = () => {
         price: Number(formData.price),
         badge: formData.badge || undefined,
         variants: parsedVariants,
+        weightOptions: cleanedWeightOptions,
         imageUrl: formData.imageUrl,
         shortDescription: formData.shortDescription,
         description: formData.description,
@@ -505,18 +535,62 @@ export const AdminProducts: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Weight / kg Options */}
-                <div>
-                  <label className="text-xs font-mono uppercase text-zinc-400 block mb-1.5 font-bold">
-                    Weight / kg Options (Optional, comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.variantsText}
-                    onChange={(e) => setFormData((p) => ({ ...p, variantsText: e.target.value }))}
-                    placeholder="e.g. 10kg, 20kg, 30kg"
-                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white placeholder-zinc-600 text-sm focus:border-brand-purple transition-colors font-mono"
-                  />
+                {/* Weight (kg) & Individual Pricing */}
+                <div className="space-y-2.5 p-4 rounded-2xl bg-black/30 border border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-mono uppercase text-zinc-300 font-bold">
+                      Weight (kg) & Individual Prices
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addWeightRow}
+                      className="px-3 py-1.5 rounded-lg bg-brand-purple/20 hover:bg-brand-purple/30 text-brand-purple-light border border-brand-purple/30 text-[11px] font-mono font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add kg</span>
+                    </button>
+                  </div>
+
+                  {weightRows.length === 0 ? (
+                    <p className="text-[11px] text-zinc-500 font-mono">
+                      Optional: add specific weights (e.g. 10kg, 20kg, 30kg) with their own exact ₦ prices.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {weightRows.map((row, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={row.label}
+                            onChange={(e) => updateWeightRow(idx, 'label', e.target.value)}
+                            placeholder="e.g. 10kg"
+                            className="w-28 sm:w-32 px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white placeholder-zinc-600 text-xs font-mono focus:border-brand-purple"
+                          />
+                          <div className="relative flex-1">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-price text-zinc-500">
+                              ₦
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              value={row.price}
+                              onChange={(e) => updateWeightRow(idx, 'price', e.target.value)}
+                              placeholder="Price"
+                              className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white placeholder-zinc-600 text-xs font-price font-bold focus:border-brand-purple"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeWeightRow(idx)}
+                            className="min-w-[38px] min-h-[38px] rounded-xl bg-white/5 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 flex items-center justify-center cursor-pointer"
+                            title="Remove weight option"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Image URL */}

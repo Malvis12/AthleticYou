@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useNavigation } from '../../context/NavigationContext';
+import { getProductUnitPrice } from '../../types/product';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -82,7 +83,7 @@ export const CartDrawer: React.FC = () => {
                 </div>
               ) : (
                 items.map((item, idx) => {
-                  const itemPrice = item.product.price;
+                  const itemPrice = getProductUnitPrice(item.product, item.selectedVariant);
 
                   return (
                     <div

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, CartItem } from '../types/product';
+import { Product, CartItem, getProductUnitPrice } from '../types/product';
 import { FREE_SHIPPING_THRESHOLD } from '../data/shipping';
 
 interface CartContextType {
@@ -99,14 +99,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const subtotal = items.reduce((sum, item) => {
-    let itemPrice = item.product.price;
-    if (item.selectedVariant && item.selectedVariant.includes('+₦')) {
-      const match = item.selectedVariant.match(/\+₦([\d,]+)/);
-      if (match) {
-        const extra = parseInt(match[1].replace(/,/g, ''), 10);
-        itemPrice += extra;
-      }
-    }
+    const itemPrice = getProductUnitPrice(item.product, item.selectedVariant);
     return sum + itemPrice * item.quantity;
   }, 0);
 

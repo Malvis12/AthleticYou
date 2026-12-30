@@ -55,6 +55,11 @@ export const SupabaseAPI = {
           specifications: {},
           includedItems: [],
           variants: Array.isArray(row.variants) ? row.variants : undefined,
+          weightOptions: Array.isArray(row.weight_options)
+            ? row.weight_options
+                .filter((w: any) => w && typeof w.label === 'string')
+                .map((w: any) => ({ label: String(w.label), price: Number(w.price) || 0 }))
+            : undefined,
           inStock: row.in_stock !== false,
         };
       });
@@ -78,6 +83,10 @@ export const SupabaseAPI = {
         short_description: product.shortDescription,
         description: product.description,
         variants: product.variants && product.variants.length > 0 ? product.variants : [],
+        weight_options:
+          product.weightOptions && product.weightOptions.length > 0
+            ? product.weightOptions.map((w) => ({ label: w.label, price: Number(w.price) || 0 }))
+            : [],
         in_stock: product.inStock !== false,
         created_at: new Date().toISOString(),
       });
@@ -104,6 +113,12 @@ export const SupabaseAPI = {
     if (updates.shortDescription !== undefined) payload.short_description = updates.shortDescription;
     if (updates.description !== undefined) payload.description = updates.description;
     if (updates.variants !== undefined) payload.variants = updates.variants;
+    if (updates.weightOptions !== undefined) {
+      payload.weight_options = updates.weightOptions.map((w) => ({
+        label: w.label,
+        price: Number(w.price) || 0,
+      }));
+    }
     if (updates.inStock !== undefined) payload.in_stock = updates.inStock;
 
     try {

@@ -121,6 +121,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       specifications: {},
       includedItems: [],
       variants: productData.variants && productData.variants.length > 0 ? productData.variants : undefined,
+      weightOptions:
+        productData.weightOptions && productData.weightOptions.length > 0
+          ? productData.weightOptions
+          : undefined,
       inStock: productData.inStock !== false,
     };
 

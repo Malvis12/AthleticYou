@@ -18,6 +18,7 @@ import confetti from 'canvas-confetti';
 import { useCart } from '../../context/CartContext';
 import { useNavigation } from '../../context/NavigationContext';
 import { useStore } from '../../context/StoreContext';
+import { getProductUnitPrice } from '../../types/product';
 import { FREE_SHIPPING_THRESHOLD } from '../../data/shipping';
 import { CartItem } from '../../types/product';
 
@@ -153,7 +154,12 @@ export const CheckoutView: React.FC = () => {
     isTransfer = false
   ) => {
     const itemsList = orderItems
-      .map((item) => `• ${item.quantity}x ${item.product.name} (₦${(item.product.price * item.quantity).toLocaleString()})`)
+      .map(
+        (item) =>
+          `• ${item.quantity}x ${item.product.name}${
+            item.selectedVariant && item.selectedVariant !== 'Standard' ? ` (${item.selectedVariant})` : ''
+          } (₦${(getProductUnitPrice(item.product, item.selectedVariant) * item.quantity).toLocaleString()})`
+      )
       .join('\n');
     const formattedDate = formatDeliveryDate(formData.preferredDeliveryDate);
 
@@ -329,7 +335,7 @@ export const CheckoutView: React.FC = () => {
               {completedOrder.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between text-xs text-zinc-300">
                   <span>{item.quantity}x {item.product.name}</span>
-                  <span className="font-price font-semibold text-white">₦{(item.product.price * item.quantity).toLocaleString()}</span>
+                  <span className="font-price font-semibold text-white">₦{(getProductUnitPrice(item.product, item.selectedVariant) * item.quantity).toLocaleString()}</span>
                 </div>
               ))}
             </div>
@@ -779,7 +785,7 @@ export const CheckoutView: React.FC = () => {
 
           <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
             {items.map((item, idx) => {
-              const itemPrice = item.product.price;
+              const itemPrice = getProductUnitPrice(item.product, item.selectedVariant);
 
               return (
                 <div key={idx} className="flex items-center justify-between gap-3 text-xs">
