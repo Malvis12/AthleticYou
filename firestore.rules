@@ -13,7 +13,7 @@ rules_version = '2';
 //   - category: string (required, 1..100 chars)
 //   - subcategory: string | null (optional, 0..100 chars)
 //   - price: number (required, >= 0, <= 1,000,000,000)
-//   - image_url: string | null (optional, 0..2000 chars)
+//   - image_url: string | null (optional, 0..500000 chars; supports URLs or compressed base64 data URLs)
 //   - badge: string | null (optional, 0..100 chars)
 //   - short_description: string | null (optional, 0..1000 chars)
 //   - description: string | null (optional, 0..10000 chars)
@@ -172,7 +172,7 @@ service cloud.firestore {
         isNonEmptyString(data.category, 100) &&
         isOptionalNullableString(data, 'subcategory', 100) &&
         isNonNegativeNumber(data.price, 1000000000) &&
-        isOptionalNullableString(data, 'image_url', 2000) &&
+        isOptionalNullableString(data, 'image_url', 500000) &&
         isOptionalNullableString(data, 'badge', 100) &&
         isOptionalNullableString(data, 'short_description', 1000) &&
         isOptionalNullableString(data, 'description', 10000) &&

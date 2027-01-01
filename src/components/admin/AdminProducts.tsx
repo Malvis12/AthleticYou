@@ -96,6 +96,47 @@ export const AdminProducts: React.FC = () => {
     setWeightRows((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 800;
+        let { width, height } = img;
+        if (width > MAX || height > MAX) {
+          if (width > height) {
+            height = Math.round((height * MAX) / width);
+            width = MAX;
+          } else {
+            width = Math.round((width * MAX) / height);
+            height = MAX;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          setFormData((p) => ({ ...p, imageUrl: dataUrl }));
+        }
+        setUploadingImage(false);
+      };
+      img.onerror = () => setUploadingImage(false);
+      img.src = String(ev.target?.result || '');
+    };
+    reader.onerror = () => setUploadingImage(false);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.price) return;
@@ -593,21 +634,33 @@ export const AdminProducts: React.FC = () => {
                   )}
                 </div>
 
-                {/* Image URL */}
-                <div>
-                  <label className="text-xs font-mono uppercase text-zinc-400 block mb-1.5 font-bold">
-                    Primary Image URL
-                  </label>
+                {/* Image Upload & URL */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-mono uppercase text-zinc-400 font-bold">
+                      Product Picture
+                    </label>
+                    <label className="px-3 py-1.5 rounded-lg bg-brand-purple/20 hover:bg-brand-purple/30 text-brand-purple-light border border-brand-purple/30 text-[11px] font-mono font-bold flex items-center gap-1.5 cursor-pointer">
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? 'Processing...' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                   <div className="flex gap-3 items-center">
                     <input
                       type="text"
-                      value={formData.imageUrl}
+                      value={formData.imageUrl.startsWith('data:image/') ? '(Uploaded photo attached)' : formData.imageUrl}
                       onChange={(e) => setFormData((p) => ({ ...p, imageUrl: e.target.value }))}
-                      placeholder="https://... or /Dumbbell.jpg"
+                      placeholder="Upload a photo above or paste an image URL..."
                       className="flex-1 px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white placeholder-zinc-600 text-sm focus:border-brand-purple transition-colors"
                     />
                     {formData.imageUrl && (
-                      <div className="w-11 h-11 rounded-xl bg-black/60 border border-white/10 p-1 flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-black/60 border border-white/10 p-1 flex items-center justify-center shrink-0">
                         <img
                           src={formData.imageUrl}
                           alt="Preview"
