@@ -5,7 +5,7 @@ import { useStore } from '../../context/StoreContext';
 import { ProductCard } from './ProductCard';
 
 export const ProductGrid: React.FC = () => {
-  const { products } = useStore();
+  const { products, isLoading } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<Category>('ALL');
 
   const categories: { key: Category; label: string }[] = [
@@ -62,16 +62,36 @@ export const ProductGrid: React.FC = () => {
       </div>
 
       {/* Dynamic Product Grid */}
-      <motion.div
-        layout
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-      >
-        <AnimatePresence mode="popLayout">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+      {isLoading && products.length === 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="p-5 rounded-3xl bg-onyx-surface/60 border border-white/5 animate-pulse space-y-4"
+            >
+              <div className="w-full h-56 sm:h-64 rounded-2xl bg-white/5" />
+              <div className="h-3 w-24 rounded bg-white/10" />
+              <div className="h-5 w-3/4 rounded bg-white/10" />
+              <div className="h-3 w-full rounded bg-white/5" />
+              <div className="pt-4 border-t border-white/5 flex items-center justify-between">
+                <div className="h-6 w-24 rounded bg-white/10" />
+                <div className="h-9 w-20 rounded-xl bg-white/10" />
+              </div>
+            </div>
           ))}
-        </AnimatePresence>
-      </motion.div>
+        </div>
+      ) : (
+        <motion.div
+          layout
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
     </section>
   );
 };
